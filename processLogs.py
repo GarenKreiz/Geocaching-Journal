@@ -180,7 +180,7 @@ class Logbook(object):
                             '__VIEWSTATEGENERATOR' : viewstateGenerator
                             }
                     post_data = Parse.urlencode(form).encode('utf-8')
-
+                    self.login()
                     response = self.urlOpener.open('https://www.geocaching.com/my/logs.aspx?s=1', post_data)
 
                     dataLogs = response.read().decode('utf-8')
@@ -349,6 +349,7 @@ class Logbook(object):
         """
 
         self.natureLog = 'L' # default value, will be changed if the logbook is for caches or trackables
+        duplicatedLog = False
 
         with codecs.open(logbookFile, 'r', 'utf-8') as fIn:
             logbookData = fIn.readline()
@@ -359,13 +360,18 @@ class Logbook(object):
                 logbookData = fIn.readline()
                 if re.search('<(post|date)>', logbookData) and idLog:
                     self.allLogs += 1
-                    if self.__keepLog(typeLog, dateLog):
+                    if (self.__keepLog(typeLog, dateLog)
+                        and
+                        (not self.days.get(dateLog) or not (idLog, idCache, titleCache, typeLog, natureLog, textLog, imagesList) in self.days[dateLog])):
                         try:
                             self.days[dateLog].insert(0,(idLog, idCache, titleCache, typeLog, natureLog, textLog, imagesList))
                         except KeyError:
                             self.days[dateLog] = [(idLog, idCache, titleCache, typeLog, natureLog, textLog, imagesList)]
                         if not imagesList and self.warnings: self.__noImageMessage(idLog, dateLog, titleCache, typeLog)
-                    self.processedLogs.append(idLog)
+                    if idLog not in self.processedLogs:
+                        self.processedLogs.append(idLog)
+                    else:
+                        duplicatedLog = True
                     idLog = None
                 if logbookData.find('<date>') > -1:
                     dateLog = re.search('<date>(.*)</date>', logbookData).group(1)
@@ -400,13 +406,13 @@ class Logbook(object):
             cacheData = fIn.read()
 
         # self.natureLog : C for caches, L for logs, T for trackables
-        self.natureLog = 'C' if re.search('cacheDetails',cacheData) else 'L' # T detected later
+        self.natureLog = 'C' if re.search('class="LogsTable',cacheData) else 'L' # T detected later
 
         if self.natureLog == 'C':
             self.bookTitle = re.search('og:title" content="([^"]*)"',cacheData).group(1)
 
         if self.natureLog == 'C':
-            tagTable = re.search('<table id="cache_logs_table"[^>]*>(.*)</table>', cacheData, re.S|re.M).group(1)
+            tagTable = re.search('<table[^>]* class="LogsTable[^>]*>(.*)</table>', cacheData, re.S|re.M).group(1)
         else:
             tagTable = re.search('<table class="Table">(.*)</table>', cacheData, re.S|re.M).group(1)
         tagTr = re.finditer('<tr(.*?)</tr>', tagTable, re.S)
@@ -414,8 +420,7 @@ class Logbook(object):
         for tr in listTr:
             td = re.finditer('<td[^>]*>(.*?)</td>', tr, re.S)
             listTd = [result.group(1) for result in td]
-            actionsMenu = re.search('doPostBack',listTd[1])
-            if actionsMenu:
+            if len(listTd) > 1 and re.search('doPostBack',listTd[1]):
                 # end of the list of logs of the page, the last line is a menu to navigate among pages
                 break
 
@@ -461,9 +466,11 @@ class Logbook(object):
 
             self.allLogs += 1
 
-            if not self.__keepLog(typeLog, dateLog) or not idLog:
+            if (not self.__keepLog(typeLog, dateLog)
+                or not idLog
+                or (self.days.get(dateLog) and (idLog, idCache, titleCache, typeLog, self.natureLog, textLog, imagesList) in self.days[dateLog])):
+                idLog = None
                 continue
-
             try:
                 self.days[dateLog].append((idLog, idCache, titleCache, typeLog, self.natureLog, textLog, imagesList))
             except KeyError:
