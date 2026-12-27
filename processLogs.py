@@ -37,6 +37,7 @@ import codecs
 import locale
 import shutil
 import urllib
+from html import unescape
 
 locale.setlocale(locale.LC_ALL, '')
 
@@ -482,12 +483,21 @@ class Logbook(object):
                     print("%s|%s|%s|%s|%s|%s"%(idLog, dateLog, idCache, titleCache.encode('utf-8'), typeLog, self.natureLog))
         return dateLog
 
-    def generateLogbook(self, fNameOutput="logbook.xml"):
+    def generateLogbook(self, fNameOutput="logbook.xml", keyword=None):
         """
         generate the XML file with all the logs, sorted by date
         """
 
         global bookTitle, bookDescription
+
+        if keyword:
+            keyword = keyword.casefold()
+
+        def matches(text):
+            # Keep words in separate paragraphs apart when stripping markup.
+            text = re.sub(r'</p>\s*<p>|<br\s*/?>', ' ', text, flags=re.I)
+            text = re.sub(r'<[^>]+>', '', text)
+            return keyword in unescape(text).casefold()
 
         self.fXML = codecs.open(fNameOutput, "w", 'utf-8')
 
@@ -508,18 +518,24 @@ class Logbook(object):
 
         dates = sorted(self.days)
         for dateLog in dates:
-            self.nDates += 1
-            self.fXML.write('<date>%s</date>\n'%self.__formatDate(dateLog))
-
+            firstLog = True
             dayLogs = self.days[dateLog]
             dayLogs.reverse()
             for (idLog, idCache, titleCache, typeLog, natureLog, textLog, imagesList) in dayLogs:
-                self.nLogs += 1
                 # logId, cacheId or tbID, title, type, nature
                 # building a local cache of the HTML page of each log
                 # directory: Logs and 16 sub-directories based on the first letter
-                if not textLog:
+                # An empty body can still have captions. Only list entries need loading.
+                if textLog is None:
                     (cacheTitle, textLog, imagesList) = self.getLog(dateLog, idLog, idCache, titleCache, typeLog, natureLog)
+                if keyword and not (matches(textLog) or
+                                    any(matches(caption) for _, caption, _ in imagesList)):
+                    continue
+                if firstLog:
+                    self.nDates += 1
+                    self.fXML.write('<date>%s</date>\n'%self.__formatDate(dateLog))
+                    firstLog = False
+                self.nLogs += 1
                 self.outputLog(dateLog, idLog, idCache, titleCache, typeLog, natureLog, textLog, imagesList)
         self.fXML.write('<date>Icons : Groundspeak (Copyright) | https://www.geocaching.com/about/logousage.aspx</date>\n')
         self.fXML.write('<date>Source : GarenKreiz/Geocaching-Journal @ GitHub (CC BY-NC 3.0 FR) | https://github.com/GarenKreiz/Geocaching-Journal</date>\n')
@@ -613,6 +629,9 @@ if __name__ == '__main__':
         print('   -i|--include pattern')
         print('       include logs whose type matches pattern, can be repeated (-i favorite...)')
         print('       inclut les logs contenant un pattern, répétition possible (-i favorite...)')
+        print('   --select keyword')
+        print('       keep logs containing the keyword in the text or a picture caption (case-insensitive)')
+        print('       garder les logs contenant le mot-clé dans le texte ou une légende de photo, sans distinction de casse')
         print('   -a|--append logfile.xml')
         print('       append the logs to an existing logfile.xml, create a new one')
         print('   -w|--warnings')
@@ -624,7 +643,7 @@ if __name__ == '__main__':
     import getopt
 
     try:
-        opts, args = getopt.getopt(sys.argv[1:], "hcrqws:e:x:i:u:a:w", ['help', 'cache', 'refresh', 'quiet', 'warnings', 'start', 'end', 'exclude', 'include', 'user', 'append'])
+        opts, args = getopt.getopt(sys.argv[1:], "hcrqws:e:x:i:u:a:w", ['help', 'cache', 'refresh', 'quiet', 'warnings', 'start', 'end', 'exclude', 'include', 'user', 'append', 'select='])
     except getopt.GetoptError:
         usage()
 
@@ -635,6 +654,7 @@ if __name__ == '__main__':
     refresh = False
     excluded = []
     included = []
+    keyword = None
     user = None
     password = None
     appendFile = None
@@ -665,6 +685,8 @@ if __name__ == '__main__':
             excluded.append(arg)
         elif opt == "-i":
             included.append(arg)
+        elif opt == "--select":
+            keyword = arg
         elif opt == "-u":
             credentials = arg.split('/')
             if len(credentials) != 2:
@@ -709,7 +731,7 @@ if __name__ == '__main__':
         elif re.search("www.geocaching.com", args[0], re.IGNORECASE):
             logbook.getAllLogs()
 
-        logbook.generateLogbook(xmlFile)
+        logbook.generateLogbook(xmlFile, keyword)
 
         # second phase : from XML to generated HTML
         if re.search(".htm[l]*", args[1], re.IGNORECASE):

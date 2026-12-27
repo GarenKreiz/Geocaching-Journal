@@ -12,6 +12,7 @@ Generation of a journal of geocaching logs
 * generate additionnal list of selected pictures
 * authentication to website to download logs (-u)
 * exclude some types of cache or log (-x)
+* select logs by a keyword in the text or picture captions (--select)
 * requires no external modules
 
 These scripts were tested on Python 3.11.
@@ -77,6 +78,12 @@ $ python processLogs.py -s YYYY/MM/DD www.geocaching.com logbook.xml
 
 ```
 $python processLogs.py -a logbook_previous.xml -s YYYY/MM/DD www.geocaching.com logbook_new.xml
+```
+
+* To keep only logs that mention "sunset" in the text or in any picture caption, including panoramas, use `--select`. The search ignores case and keeps all pictures from each matching log.
+
+```
+$ python processLogs.py --select "sunset" logbook.xml sunsets.xml
 ```
 
 * On Windows, after the installation, before launching the executable versions, copy the files [logbook_header.xml](logbook_header.xml) and [logbook.css](logbook.css) to the working directory and customize them.
@@ -146,6 +153,7 @@ Generation d'un journal des notes de géocaching
 * génération d'une sélection de photos pendant la consultation
 * authentification sur le site geocaching (-u)
 * exclusion de certains types de cache ou de log (-x)
+* sélection des logs par mot-clé dans le texte ou les légendes des photos (--select)
 * paramétrisation du fichier HTML généré avec des styles CSS ou par modification des scripts
 
 Ces scripts ont été testés avec Python 3.11
@@ -215,6 +223,11 @@ $ python processLogs.py -s AAAA/MM/JJ www.geocaching.com logbook.xml
 $python processLogs.py -a logbook_previous.xml -s AAAA/MM/JJ www.geocaching.com logbook_new.xml
 ```
 
+* Pour ne conserver que les logs qui contiennent « coucher de soleil » dans le texte ou dans une légende de photo, y compris les panoramas, utiliser `--select`. La recherche ne tient pas compte des majuscules et conserve toutes les photos de chaque log retenu.
+
+```
+$ python processLogs.py --select "coucher de soleil" logbook.xml couchers.xml
+```
 
 * Sous Windows, avant d'exécuter les versions binaires des programmes, copier les fichiers [logbook_header.xml](logbook_header.xml) and [logbook.css](logbook.css) dans le répertoire de travail puis éventuellement en modifier le contenu pour paramétrer la génération.
 
