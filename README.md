@@ -98,6 +98,8 @@ $ python processLogs.py -u user/password -s AAAA/MM/DD -e AAAA/MM/DD -r geocachi
 
 ## Generated web page
 
+Photos wrap to fit the screen and stack on narrow displays. If you already have a copy of `logbook.css` in your working directory, the generator leaves it untouched. Merge the new styles into your copy and regenerate the HTML to enable this layout.
+
 For each log, the cache page and the log page are directly accessible by clicking on the corresponding text. Clicking on a picture opens a new windows with the original bigger version of the picture. The picture can be selected, adding it to the selected pictures' list that appears at the end of the main page. 
 
 ## Help
@@ -234,6 +236,8 @@ $ python processLogs.py -u user/password -s AAAA/MM/JJ -e AAAA/MM/JJ -r geocachi
 ```
 
 ## Page web générée
+
+Le nombre de colonnes s’adapte à la largeur de l’écran. Sur les petits écrans, les photos s’affichent les unes sous les autres. Si le répertoire de travail contient déjà un fichier `logbook.css`, le programme le conserve. Intégrez les nouveaux styles à votre copie, puis générez à nouveau la page HTML pour profiter de cette présentation.
 
 Pour chaque entrée du journal, le page de la cache courante et celle du log sont directement accessibles en cliquant sur le texte. En cliquant sur une photo, une nouvelle fenêtre s'ouvre qui l'affiche dans sa taille d'origine et permet de la sélectionner. La liste des photos sélectionnée apparaît à la fin de la page principale.
 
