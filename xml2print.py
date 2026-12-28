@@ -594,12 +594,12 @@ if __name__ == "__main__":
         print(help on program)
         """
 
-        print('Usage: python xml2print.py [-p|--printing] [-g|--groupPanoramas] [-c|--compactGallery] logbook.xml logbook.html')
+        print('Usage: python xml2print.py [-p|--printing] [-g|--groupPanoramas] [-c|--compactGallery] [-m|--mosaic mosaic.html] [-i|--icons] [-v|--verbose] logbook.xml logbook.html')
         sys.exit()
 
     import getopt
     try:
-        opts, args = getopt.getopt(sys.argv[1:], "hipgcvm:", ['help', 'icons', 'printing', 'groupPanoramas','compactGallery','verbose','mosaic'])
+        opts, args = getopt.getopt(sys.argv[1:], "hipgcvm:", ['help', 'icons', 'printing', 'groupPanoramas','compactGallery','verbose','mosaic='])
     except getopt.GetoptError:
         usage()
 
@@ -610,19 +610,19 @@ if __name__ == "__main__":
     icons = False
     verbose = False
     for opt, arg in opts:
-        if opt == '-h':
+        if opt in ("-h", "--help"):
             usage()
-        elif opt == "-p":
+        elif opt in ("-p", "--printing"):
             printing = True
-        elif opt == "-g":
+        elif opt in ("-g", "--groupPanoramas"):
             groupPanoramas = True
-        elif opt == "-c":
+        elif opt in ("-c", "--compactGallery"):
             compactGallery = True
-        elif opt == "-m":
+        elif opt in ("-m", "--mosaic"):
             mosaic = arg
-        elif opt == "-i":
+        elif opt in ("-i", "--icons"):
             icons = True
-        elif opt == "-v":
+        elif opt in ("-v", "--verbose"):
             verbose = True
 
     if len(args) == 2:
