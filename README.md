@@ -12,6 +12,7 @@ Generation of a journal of geocaching logs
 * generate additionnal list of selected pictures
 * authentication to website to download logs (-u)
 * exclude some types of cache or log (-x)
+* keep logs matching a keyword in the text or photo captions, ignoring case (e.g. `python processLogs.py --select sunset logbook.xml sunset.xml`)
 * requires no external modules
 
 These scripts were tested on Python 3.11.
@@ -146,6 +147,7 @@ Generation d'un journal des notes de géocaching
 * génération d'une sélection de photos pendant la consultation
 * authentification sur le site geocaching (-u)
 * exclusion de certains types de cache ou de log (-x)
+* sélection des logs contenant un mot dans le texte ou une légende de photo, sans distinction de casse (ex. `python processLogs.py --select soleil logbook.xml soleil.xml`)
 * paramétrisation du fichier HTML généré avec des styles CSS ou par modification des scripts
 
 Ces scripts ont été testés avec Python 3.11

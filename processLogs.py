@@ -42,11 +42,14 @@ locale.setlocale(locale.LC_ALL, '')
 
 try:
     import urllib.request as Request
+    from html import unescape
     from http.cookiejar import CookieJar
     Parse = urllib.parse
     version = 3
 except ImportError:
     import urllib2 as Request
+    from HTMLParser import HTMLParser
+    unescape = HTMLParser().unescape
     from cookielib import CookieJar
     Parse = urllib
     version = 2
@@ -67,7 +70,7 @@ class Logbook(object):
 
     def __init__(self,
                  verbose=True, warnings=False, startDate=None, endDate=None, refresh=False, excluded=[], included=[],
-                 user = None, password = None):
+                 user = None, password = None, select=None):
 
         self.verbose = verbose
         self.warnings = warnings
@@ -76,6 +79,7 @@ class Logbook(object):
         self.refresh = refresh
         self.excluded = excluded
         self.included = included
+        self.select = select.lower() if select else None
 
         self.nDates = 0          # number of processed dates
         self.nLogs = 0           # number of processed logs
@@ -508,18 +512,23 @@ class Logbook(object):
 
         dates = sorted(self.days)
         for dateLog in dates:
-            self.nDates += 1
-            self.fXML.write('<date>%s</date>\n'%self.__formatDate(dateLog))
-
-            dayLogs = self.days[dateLog]
-            dayLogs.reverse()
-            for (idLog, idCache, titleCache, typeLog, natureLog, textLog, imagesList) in dayLogs:
-                self.nLogs += 1
+            firstLog = True
+            for (idLog, idCache, titleCache, typeLog, natureLog, textLog, imagesList) in reversed(self.days[dateLog]):
                 # logId, cacheId or tbID, title, type, nature
                 # building a local cache of the HTML page of each log
                 # directory: Logs and 16 sub-directories based on the first letter
-                if not textLog:
+                # A cached log with empty text may still have a matching caption.
+                if textLog is None or (not textLog and not self.select):
                     (cacheTitle, textLog, imagesList) = self.getLog(dateLog, idLog, idCache, titleCache, typeLog, natureLog)
+                if self.select:
+                    fields = [textLog] + [caption for _, caption, _ in imagesList]
+                    if not any(self.select in unescape(re.sub('<[^>]*>', '', field)).lower() for field in fields):
+                        continue
+                if firstLog:
+                    self.fXML.write('<date>%s</date>\n'%self.__formatDate(dateLog))
+                    self.nDates += 1
+                    firstLog = False
+                self.nLogs += 1
                 self.outputLog(dateLog, idLog, idCache, titleCache, typeLog, natureLog, textLog, imagesList)
         self.fXML.write('<date>Icons : Groundspeak (Copyright) | https://www.geocaching.com/about/logousage.aspx</date>\n')
         self.fXML.write('<date>Source : GarenKreiz/Geocaching-Journal @ GitHub (CC BY-NC 3.0 FR) | https://github.com/GarenKreiz/Geocaching-Journal</date>\n')
@@ -613,6 +622,9 @@ if __name__ == '__main__':
         print('   -i|--include pattern')
         print('       include logs whose type matches pattern, can be repeated (-i favorite...)')
         print('       inclut les logs contenant un pattern, répétition possible (-i favorite...)')
+        print('   --select keyword')
+        print('       keep logs containing the keyword in the text or a photo caption (case insensitive)')
+        print('       conserve les logs contenant le mot dans le texte ou une légende de photo, sans distinction de casse')
         print('   -a|--append logfile.xml')
         print('       append the logs to an existing logfile.xml, create a new one')
         print('   -w|--warnings')
@@ -624,7 +636,7 @@ if __name__ == '__main__':
     import getopt
 
     try:
-        opts, args = getopt.getopt(sys.argv[1:], "hcrqws:e:x:i:u:a:w", ['help', 'cache', 'refresh', 'quiet', 'warnings', 'start', 'end', 'exclude', 'include', 'user', 'append'])
+        opts, args = getopt.getopt(sys.argv[1:], "hcrqws:e:x:i:u:a:w", ['help', 'cache', 'refresh', 'quiet', 'warnings', 'start', 'end', 'exclude', 'include', 'user', 'append', 'select='])
     except getopt.GetoptError:
         usage()
 
@@ -635,6 +647,7 @@ if __name__ == '__main__':
     refresh = False
     excluded = []
     included = []
+    select = None
     user = None
     password = None
     appendFile = None
@@ -665,6 +678,8 @@ if __name__ == '__main__':
             excluded.append(arg)
         elif opt == "-i":
             included.append(arg)
+        elif opt == "--select":
+            select = arg
         elif opt == "-u":
             credentials = arg.split('/')
             if len(credentials) != 2:
@@ -693,7 +708,7 @@ if __name__ == '__main__':
         if re.search(".xml", args[1], re.IGNORECASE):
             xmlFile = args[1]
 
-        logbook = Logbook(verbose, warnings, startDate, endDate, refresh, excluded, included, user, password)
+        logbook = Logbook(verbose, warnings, startDate, endDate, refresh, excluded, included, user, password, select=select)
 
         # optional initial phase : read previous logbook to add old logs
         if appendFile:
