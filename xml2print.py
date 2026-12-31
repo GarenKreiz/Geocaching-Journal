@@ -35,6 +35,9 @@ import sys
 import codecs
 import shutil
 import string
+from html import escape
+from pathlib import Path
+from urllib.parse import quote
 try:
     import markdown
 except:
@@ -289,7 +292,31 @@ def flushGallery(fOut, pictures, groupPanoramas=False, compactGallery=False):
         flushSubGallery(fOut,pictures, compactGallery=False)
 
 
-def flushSubGallery(fOut, pictures, compactGallery=False):
+def flushPrivateImages(fOut, directory, logUrl):
+    """Add local photos for this log to the journal only, outside the public mosaic."""
+    match = re.search(r'(?:/live/log/|[?&]LUID=)([a-zA-Z0-9-]+)(?:[/?&#]|$)', logUrl.strip())
+    if not match:
+        return
+    folder = Path(directory) / match.group(1)
+    if folder.is_symlink() or not folder.is_dir():
+        return
+
+    pictures = []
+    for photo in sorted(folder.iterdir()):
+        if photo.suffix.lower() not in ('.jpg', '.jpeg', '.png', '.webp'):
+            continue
+        if photo.is_symlink() or not photo.is_file():
+            continue
+        try:
+            relative = os.path.relpath(photo, Path(fOut.name).parent)
+            url = quote(Path(relative).as_posix())
+        except ValueError:  # Different drives on Windows
+            url = photo.absolute().as_uri()
+        pictures.append(('landscape', url, escape(photo.stem), None, None))
+    flushSubGallery(fOut, pictures, private=True)
+
+
+def flushSubGallery(fOut, pictures, compactGallery=False, private=False):
     """
     print(a sub gallery of images in sequence)
     """
@@ -314,10 +341,13 @@ def flushSubGallery(fOut, pictures, compactGallery=False):
         rowCount = (maxRow if format == 'panorama' else rowCount + 1)
         fOut.write('<td>')
 
-        # specific to geocaching logs : open a full sized view of picture
-        imageFullSize = re.sub('https://img.geocaching.com/cache/log/display/', 'https://img.geocaching.com/cache/log/', image)
-        (comment, location, url1, url2, cacheName) = allPictures[image][-1]
-        popupLink = '<a href="javascript:void(0)" onclick="javascript:popImage(\'%s\',\'%s\',\'%s\',\'%s\',\'%s\');">'%(imageFullSize,safeString(comment), url1, url2, safeString(cacheName))
+        if private:
+            popupLink = '<a href="%s" target="_blank" rel="noopener">' % image
+        else:
+            # specific to geocaching logs : open a full sized view of picture
+            imageFullSize = re.sub('https://img.geocaching.com/cache/log/display/', 'https://img.geocaching.com/cache/log/', image)
+            (comment, location, url1, url2, cacheName) = allPictures[image][-1]
+            popupLink = '<a href="javascript:void(0)" onclick="javascript:popImage(\'%s\',\'%s\',\'%s\',\'%s\',\'%s\');">'%(imageFullSize,safeString(comment), url1, url2, safeString(cacheName))
         fOut.write(popupLink + pictureFormatTemplate % (format, image, comment) + '</a>')
         comment = re.sub('<br>', '', comment)
         fOut.write('</td>\n')
@@ -369,7 +399,7 @@ typeIcons = {
     'Webcam Photo Taken' : 'found',
     }
 
-def xml2print(xmlInput, htmlOutput, printing=False, groupPanoramas=False, compactGallery=False, mosaic=None, icons=False, verbose=False):
+def xml2print(xmlInput, htmlOutput, printing=False, groupPanoramas=False, compactGallery=False, mosaic=None, icons=False, verbose=False, privateImages=None):
     """
     main function of module : generation of an HTML file from an XML file
     """
@@ -410,6 +440,8 @@ def xml2print(xmlInput, htmlOutput, printing=False, groupPanoramas=False, compac
         if tag not in ['<image>', '<pano>']:
             flushGallery(fOut,pictures,groupPanoramas,compactGallery)
             pictures = []
+        if privateImages and processingPost and tag in ('<post>', '<date>'):
+            flushPrivateImages(fOut, privateImages, currentAdditionalURL)
             
         if tag == '<image>' or tag == '<pano>':
             # parsing image item
@@ -560,6 +592,9 @@ def xml2print(xmlInput, htmlOutput, printing=False, groupPanoramas=False, compac
 
     # flush remaining images if any
     flushGallery(fOut, pictures, groupPanoramas, compactGallery)
+    if privateImages and processingPost:
+        flushText(fOut, text)
+        flushPrivateImages(fOut, privateImages, currentAdditionalURL)
 
     fOut.write(postEnd)
     fOut.write(htmlEnd)
@@ -594,12 +629,13 @@ if __name__ == "__main__":
         print(help on program)
         """
 
-        print('Usage: python xml2print.py [-p|--printing] [-g|--groupPanoramas] [-c|--compactGallery] logbook.xml logbook.html')
+        print('Usage: python xml2print.py [-p|--printing] [-g|--groupPanoramas] [-c|--compactGallery] [--private-images DIR] logbook.xml logbook.html')
+        print('  --private-images DIR   Include local photos from DIR/<log ID>/ in the journal only')
         sys.exit()
 
     import getopt
     try:
-        opts, args = getopt.getopt(sys.argv[1:], "hipgcvm:", ['help', 'icons', 'printing', 'groupPanoramas','compactGallery','verbose','mosaic'])
+        opts, args = getopt.getopt(sys.argv[1:], "hipgcvm:", ['help', 'icons', 'printing', 'groupPanoramas','compactGallery','verbose','mosaic', 'private-images='])
     except getopt.GetoptError:
         usage()
 
@@ -607,6 +643,7 @@ if __name__ == "__main__":
     groupPanoramas = False
     compactGallery = False
     mosaic = None
+    privateImages = None
     icons = False
     verbose = False
     for opt, arg in opts:
@@ -620,6 +657,10 @@ if __name__ == "__main__":
             compactGallery = True
         elif opt == "-m":
             mosaic = arg
+        elif opt == "--private-images":
+            if not os.path.isdir(arg):
+                sys.exit("Private image directory not found: " + arg)
+            privateImages = arg
         elif opt == "-i":
             icons = True
         elif opt == "-v":
@@ -627,7 +668,7 @@ if __name__ == "__main__":
 
     if len(args) == 2:
         try:
-            xml2print(args[0], args[1], printing, groupPanoramas, compactGallery, mosaic, icons, verbose)
+            xml2print(args[0], args[1], printing, groupPanoramas, compactGallery, mosaic, icons, verbose, privateImages)
         except Exception as msg:
             print("Problem:",msg)
         print("That's all, folks!")

@@ -67,6 +67,19 @@ $ python processLogs.py geocaching_logs.html logbook.html
 $ python xml2print.py -m mosaic.html logbook.xml logbook.html
 ```
 
+* To add local photos to a personal copy of the journal, put them in a folder
+  named after the log ID. For example, use `photos/GL123/Container.jpg` for
+  a log whose URL ends in `/live/log/GL123`. For older links, use the LUID.
+
+```
+$ python xml2print.py --private-images photos logbook.xml personal.html
+```
+
+  The journal links to the local JPEG, PNG and WebP files in filename order,
+  using each filename without its extension as the caption. Keep the photos
+  in place. The XML and mosaic omit these links. To make a copy for sharing,
+  run the command again without `--private-images`.
+
 * To fetch recent logs from www.geocaching.com (temporary files geocaching_logs_tmp_*.html are created)
 
 ```
@@ -202,6 +215,20 @@ $ python processLogs.py geocaching_logs.html logbook.html
 ```
 $ python xml2print.py -m mosaic.html logbook.xml logbook.html
 ```
+
+* Pour ajouter des photos locales à une copie personnelle du journal, placez-les
+  dans un dossier portant l’identifiant du log. Par exemple, utilisez
+  `photos/GL123/Boîte.jpg` pour un log dont l’URL se termine par `/live/log/GL123`.
+  Pour les anciens liens, utilisez le LUID.
+
+```
+$ python xml2print.py --private-images photos logbook.xml personnel.html
+```
+
+  Le journal affiche les fichiers JPEG, PNG et WebP locaux par ordre alphabétique.
+  Le nom du fichier sans extension sert de légende. Gardez les photos à leur
+  emplacement d’origine. Le XML et la mosaïque ne contiennent pas ces liens.
+  Pour partager le journal, générez une autre copie sans `--private-images`.
 
 * Pour télécharger les logs récents depuis le site www.geocaching.com (des fichiers temporaires geocaching_logs_tmp_*.html sont créés)
 
