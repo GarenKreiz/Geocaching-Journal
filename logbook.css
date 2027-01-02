@@ -1,12 +1,6 @@
-@media screen and (max-device-width: 480px) {
-}
-@media all {
-}
-
 html {
     height: 100%;
     width: 100%;
-    min-width: 240px;
     max-width: 100%;
 }
 
@@ -35,7 +29,7 @@ body {
     text-align: center;
 }
 .header h1 {
-    font: 70px Arial,Tahoma,Helvetica,FreeSans,sans-serif;
+    font: min(70px, 10vw) Arial,Tahoma,Helvetica,FreeSans,sans-serif;
     color: rgb(163, 40, 35);
     color: rgb(163, 140, 35);
     margin: 0 0.3em 0em 0.3em;
@@ -55,7 +49,7 @@ body {
 }
 .main {
     margin: 0 auto;
-    min-width: 240px; max-width: 856px;
+    max-width: 856px;
 }
 .date {
     padding-top: 10px;
@@ -103,6 +97,7 @@ h2.date-header {
 .post-body {
     clear: both;
 }
+/* Tables in previously generated journals. */
 .table-pictures {
     margin: 0 auto;
     text-align: center;
@@ -146,6 +141,51 @@ h2.date-header {
     background: black;
     text-align: center;
     width: 33%;
+}
+/* New galleries wrap as a single group, including on smaller screens. */
+.gallery {
+    --gap: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--gap);
+    clear: both;
+    margin: var(--gap) auto;
+}
+.gallery > div {
+    /* Fit 256px thumbnails plus padding, up to maxRow per line. */
+    flex: 0 1 max(262px, calc((100% + var(--gap)) / var(--max-row) - var(--gap)));
+    min-width: 0;
+    break-inside: avoid;
+}
+.gallery > .panorama {
+    flex-basis: 100%;
+}
+.gallery .picture {
+    box-sizing: border-box;
+    width: 262px;
+    max-width: 100%;
+    padding: 3px;
+}
+.gallery .picture img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    padding: 0;
+}
+.gallery .panorama .picture {
+    width: 806px;
+}
+.gallery .picture img.panorama {
+    width: auto;
+    max-width: 100%;
+    aspect-ratio: auto;
+}
+.gallery .caption {
+    width: auto;
+    height: auto;
+    min-height: 2.3em;
+    overflow-wrap: anywhere;
 }
 #popupLayer {
     position:fixed;
